@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ナンバー・クリスタル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: classic 16-bit fantasy epic, friendly for a six-year-old
+   IDEA: a shattered number crystal; each piece is one unit of grade-1 math
+   PICTURE: side-view battle, enemies left, party right, ATB gauges
+   COLOUR and TYPE: deep blue gradient windows with white frames, gold cursor, DotGothic16
+   LAYOUT: scene on top, enemy and party windows below, question panel slides over */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;background:#04051a;color:#fff;font-family:"DotGothic16","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;touch-action:manipulation;overscroll-behavior:none}
+#app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.scr{display:none;flex:1;flex-direction:column;position:relative}.scr.on{display:flex}
+.win{background:linear-gradient(180deg,#3448cc 0%,#1a2788 50%,#0b1252 100%);border:3px solid #eef1ff;border-radius:8px;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #7184ee;padding:10px 12px;text-shadow:2px 2px 0 #0009}
+button{font:inherit;color:inherit}
+.it{display:block;background:none;border:0;color:#fff;font-size:19px;padding:9px 8px 9px 28px;min-height:46px;width:100%;text-align:left;position:relative;cursor:pointer;text-shadow:2px 2px 0 #0009}
+.it:hover::before,.it:focus-visible::before,.it.cur::before{content:'▶';position:absolute;left:5px;top:50%;transform:translateY(-50%);color:#ffe36b;font-size:16px}
+.it:focus-visible{outline:none}
+.it[disabled]{color:#7d88bc;cursor:default}.it[disabled]::before{content:none}
+.it small{font-size:14px;color:#c8d0ff;margin-left:6px}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+/* title */
+#ti{background:radial-gradient(ellipse at 50% 40%,#1c2a7a 0%,#070a2e 60%,#02030f 100%);align-items:center;justify-content:center;gap:14px;padding:24px 16px}
+#ti .stars{position:absolute;inset:0;pointer-events:none}
+.cr{width:min(46vw,190px);filter:drop-shadow(0 0 24px #7fd8ff);animation:fl 4s ease-in-out infinite;position:relative}
+@keyframes fl{50%{transform:translateY(-10px)}}
+#ti h1{margin:0;font-size:clamp(34px,10vw,46px);font-weight:400;letter-spacing:.04em;line-height:1.05;text-align:center;background:linear-gradient(#fff8d0,#ffd24a 55%,#c98a12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(3px 3px 0 #000);position:relative}
+#ti .sub{color:#b9c6ff;font-size:16px;position:relative;text-align:center}
+#ti .win{width:min(84%,300px);position:relative}
+#ti .ft{font-size:13px;color:#7f8bc9;position:relative}
+/* story */
+#st{background:#02030f;justify-content:flex-end;padding:16px;gap:16px;cursor:pointer}
+#st .art{flex:1;display:flex;align-items:center;justify-content:center}
+#st .win{min-height:150px;font-size:19px;line-height:1.7;position:relative}
+#st .nx{position:absolute;right:12px;bottom:6px;color:#ffe36b}
+/* map */
+#mp{background:#0a1446;padding:8px;gap:8px}
+#mp .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px;padding:8px 12px;margin-right:96px}
+.sh{display:flex;gap:3px}.sh svg{width:16px;height:22px}
+#map{width:100%;display:block;border-radius:8px;border:3px solid #000}
+#map .nd{cursor:pointer}
+#map .lk{cursor:default}
+#info{font-size:17px;line-height:1.6}
+#info h2{margin:0 0 2px;font-size:21px;font-weight:400;color:#ffe36b}
+#info .row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.btn{background:linear-gradient(#fff,#cfd6ff);color:#14206e;border:0;border-radius:8px;font-size:19px;padding:10px 18px;min-height:48px;cursor:pointer;box-shadow:0 3px 0 #000;text-shadow:none}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.btn.sub{background:none;color:#fff;border:2px solid #fff;box-shadow:none}
+.btn:focus-visible{outline:3px solid #ffe36b;outline-offset:2px}
+/* battle */
+#bt{background:#000}
+#scene{position:relative;height:clamp(300px,54dvh,470px);overflow:hidden;border-bottom:3px solid #000}
+#bg{position:absolute;inset:0}#bg svg{width:100%;height:100%;display:block}
+#ens{position:absolute;left:1%;top:22%;width:58%;height:72%}
+.en{position:absolute;cursor:pointer}
+.en svg{width:100%;display:block;overflow:visible}
+.en .bob{animation:bob 2.4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes bob{50%{transform:translateY(-3%) scaleY(1.02)}}
+.en.hit svg{animation:hitb .45s}@keyframes hitb{0%,40%,80%{filter:brightness(3)}20%,60%,100%{filter:none}}
+.en.atk{animation:lunge .5s}@keyframes lunge{40%{transform:translateX(14%) scale(1.05)}}
+.en.die{animation:die .9s forwards;pointer-events:none}
+@keyframes die{30%{filter:brightness(2) saturate(0)}100%{opacity:0;filter:brightness(1.5) sepia(1) hue-rotate(240deg) saturate(5) blur(2px);transform:scale(.85) translateY(8%)}}
+.tg{position:absolute;left:50%;top:-14%;transform:translateX(-50%);color:#ffe36b;font-size:22px;text-shadow:2px 2px 0 #000;animation:tgb .8s ease-in-out infinite}
+@keyframes tgb{50%{transform:translate(-50%,-5px)}}
+.hero{position:absolute;width:16%;transition:transform .25s}
+.hero svg{width:100%;display:block;overflow:visible;transition:transform .3s,filter .3s}
+.hero.act{transform:translateX(-45%)}
+.hero.ko svg{transform:rotate(-90deg) translate(-30%,10%);filter:grayscale(1) brightness(.7)}
+.hero.hurt{animation:sh .35s}@keyframes sh{25%{transform:translateX(8%)}75%{transform:translateX(-4%)}}
+.hero.win svg{animation:jp .5s ease-in-out infinite alternate}@keyframes jp{to{transform:translateY(-14%)}}
+.hero .rd{position:absolute;left:50%;top:-22%;transform:translateX(-50%);color:#ffe36b;font-size:18px;text-shadow:2px 2px 0 #000;display:none}
+.hero.now .rd{display:block}
+#fx{position:absolute;inset:0;pointer-events:none}
+.pop{position:absolute;font-size:28px;color:#fff;text-shadow:2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;animation:pp 1s forwards;transform:translateX(-50%);white-space:nowrap}
+.pop.heal{color:#7dffa1}.pop.miss{color:#d6d6d6;font-size:22px}.pop.crit{color:#ffe36b;font-size:34px}
+@keyframes pp{0%{margin-top:0}15%{margin-top:-22px}30%{margin-top:-10px}80%{opacity:1}100%{margin-top:-16px;opacity:0}}
+.slash{position:absolute;width:26%;aspect-ratio:1;transform:translate(-50%,-50%)}
+.slash path{stroke-dasharray:140;stroke-dashoffset:140;animation:sl .35s forwards}@keyframes sl{to{stroke-dashoffset:0}}
+.boom{position:absolute;width:30%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff6b0 0%,#ffb020 35%,#ff4a12 60%,#ff4a1200 72%);animation:bm .7s forwards}
+@keyframes bm{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}100%{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
+.spk{position:absolute;color:#aaffc8;font-size:22px;animation:sp 1s forwards;text-shadow:0 0 8px #3f8}
+@keyframes sp{0%{transform:translateY(10px) scale(.4);opacity:0}40%{opacity:1}100%{transform:translateY(-30px) scale(1.1);opacity:0}}
+.flash{position:absolute;inset:0;background:#fff;animation:fls .5s forwards}@keyframes fls{from{opacity:.9}to{opacity:0}}
+.star{position:absolute;inset:0;background:radial-gradient(circle at 30% 50%,#fff 0%,#ffe36b 20%,#ff8be0 40%,#7a3cff00 70%);animation:fls 1.1s forwards}
+#msg{position:absolute;left:8px;right:8px;top:8px;text-align:center;font-size:18px;padding:7px 10px;display:none;z-index:5}
+#quit{position:absolute;right:6px;bottom:6px;z-index:6;background:#0008;border:2px solid #fff8;color:#fff;border-radius:6px;font-size:14px;padding:6px 10px;min-height:36px;cursor:pointer}
+#low{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:6px;padding:6px;flex:1;position:relative;align-content:stretch;background:#000}
+#ew{font-size:17px;padding:6px 8px;min-height:150px}
+#ew div{padding:5px 2px 5px 20px;position:relative;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ew div.t::before{content:'▶';position:absolute;left:2px;color:#ffe36b;font-size:14px;top:7px}
+#pw{font-size:16px;padding:6px 8px;min-height:150px}
+.pr{display:grid;grid-template-columns:3.2em 1fr 54px;align-items:center;gap:6px;padding:5px 0}
+.pr .n{white-space:nowrap}.pr.now .n{color:#ffe36b}.pr.ko .n,.pr.ko .hp{color:#ff7b7b}
+.pr .hp{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.pr .hp.low{color:#ffd24a}
+.bar{height:10px;border:2px solid #fff;border-radius:3px;background:#0008;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(#fff,#bcd4ff)}
+.bar.full i{background:linear-gradient(#fffbd0,#ffd24a)}
+.gg{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;margin-top:4px;font-size:14px;color:#ffc7f2}
+.gg .bar i{background:linear-gradient(#ffd8f6,#ff5ccf)}.gg.full{color:#fff}.gg.full .bar i{animation:rb 1s linear infinite}
+@keyframes rb{0%{background:#ff5ccf}33%{background:#ffe36b}66%{background:#6be4ff}100%{background:#ff5ccf}}
+.mpl{font-size:13px;color:#c8d0ff;grid-column:2/4;margin-top:-6px;text-align:right}
+#cmd{position:absolute;left:6px;bottom:6px;width:min(52%,230px);display:none;z-index:8;padding:4px 4px 6px}
+#cmd .hd{font-size:15px;color:#c8d0ff;padding:2px 8px 4px;border-bottom:1px solid #fff4;margin-bottom:2px}
+/* question */
+#qp{position:absolute;left:6px;right:6px;bottom:6px;display:none;z-index:20;padding:10px;max-height:calc(100% - 12px);overflow:auto}
+#qp .qh{font-size:16px;color:#ffe36b;margin-bottom:6px}
+#qp .qq{background:#fffdf3;color:#222;border-radius:8px;padding:12px 10px;text-shadow:none;font-size:20px;line-height:1.55;text-align:center}
+#qp .qq .tx{margin-bottom:6px}
+.eq{font-size:38px;letter-spacing:.04em;white-space:nowrap}
+.bx{display:inline-block;min-width:1.2em;border:3px solid #e0463a;border-radius:6px;color:#e0463a;line-height:1.1;padding:0 4px;font-weight:400}
+.cnt{display:inline-flex;flex-direction:column;gap:4px;font-size:30px;line-height:1.1}
+.cnt div{display:flex;gap:6px;justify-content:center}
+.ln{display:flex;align-items:flex-end;justify-content:center;gap:2px;font-size:30px;flex-wrap:nowrap}
+.ln .tag{font-size:14px;color:#555;border:2px solid #999;border-radius:4px;padding:1px 4px;align-self:center;white-space:nowrap}
+.ln .tag.f{color:#e0463a;border-color:#e0463a}
+.dots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:4px 0}
+.dots i{width:22px;height:22px;border-radius:50%;border:3px solid #555;display:block}.dots i.on{background:#ff9a2a;border-color:#c96a10}
+.tf{display:inline-grid;grid-template-columns:repeat(5,26px);gap:3px;border:3px solid #333;padding:3px;margin:4px 0;background:#fff}
+.tf i{width:26px;height:26px;border:1px solid #aaa;display:flex;align-items:center;justify-content:center}.tf i.on::after{content:'';width:18px;height:18px;border-radius:50%;background:#2a7de0}
+.clk{width:150px;height:150px;display:block;margin:0 auto}
+.tiles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0}
+.tiles .tn{display:flex;gap:2px}.tiles .tn i{width:10px;height:44px;background:#2a7de0;border-radius:2px}
+.tiles .on1{display:flex;flex-wrap:wrap;width:56px;gap:2px;align-content:flex-end}.tiles .on1 i{width:10px;height:10px;background:#ff9a2a;border-radius:2px}
+#qp .qc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ch{background:linear-gradient(#3e55dc,#1a2788);border:3px solid #fff;border-radius:10px;color:#fff;font-size:26px;min-height:58px;cursor:pointer;padding:6px 4px;text-shadow:2px 2px 0 #000;box-shadow:0 3px 0 #000;white-space:nowrap}
+.ch.s{font-size:20px}
+.ch:active{transform:translateY(2px)}
+.ch.ok{background:linear-gradient(#5ee08a,#13924a)}.ch.ng{background:linear-gradient(#ff8a8a,#b42828)}
+.ch[disabled]{cursor:default}
+.ch:focus-visible{outline:3px solid #ffe36b}
+#qp .qx{display:none;margin-top:10px;font-size:18px;line-height:1.6}
+#qp .qx b{color:#ffe36b;font-weight:400}
+#qp .qx .row{display:flex;justify-content:flex-end;margin-top:6px}
+#dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,380px);display:none;z-index:40;font-size:18px;line-height:1.7;text-align:center}
+#dlg .row{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+#dlg .big{font-size:24px;color:#ffe36b}
+#veil{position:absolute;inset:0;background:#0008;display:none;z-index:35}
+#scene #snd{top:auto;bottom:6px;right:auto;left:6px}
+#snd{position:absolute;top:8px;right:8px;z-index:50;background:#0008;border:2px solid #fff6;color:#fff;border-radius:6px;font-size:14px;padding:5px 9px;min-height:34px;cursor:pointer}
+#cg{position:absolute;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle,#1d2a80 0%,#03041a 70%);padding:20px;text-align:center}
+#cg .cr{width:150px;animation:spin 3s ease-in-out infinite}
+@keyframes spin{0%,100%{transform:rotateY(0) translateY(0)}50%{transform:rotateY(180deg) translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.en .bob,.cr,.tg,#cg .cr,.blink{animation:none}}
+</style></head><body>
+<div id="app">
+<button id="snd">おと：オン</button>
+
+<section id="ti" class="scr on">
+  <svg class="stars" id="stars" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+  <div class="sub">さんすう RPG・小学1年生</div>
+  <svg class="cr" id="tcr" viewBox="0 0 100 150"></svg>
+  <h1>ナンバー<br>クリスタル</h1>
+  <div class="win" id="tmenu"></div>
+  <div class="ft">ゆびで タップして あそぼう</div>
+</section>
+
+<section id="st" class="scr"><div class="art" id="sart"></div><div class="win"><div id="stx"></div><span class="nx blink">▼</span></div></section>
+
+<section id="mp" class="scr">
+  <div class="win top"><span id="mlv"></span><span class="sh" id="msh"></span></div>
+  <svg id="map" viewBox="0 0 360 400"></svg>
+  <div class="win" id="info"></div>
+</section>
+
+<section id="bt" class="scr">
+  <div id="scene"><div id="bg"></div><div id="ens"></div><div id="hs"></div><div id="fx"></div><div id="msg" class="win"></div><button id="quit">やめる</button></div>
+  <div id="low"><div id="ew" class="win"></div><div id="pw" class="win"></div><div id="cmd" class="win"></div></div>
+  <div id="qp" class="win"></div>
+</section>
+
+<div id="veil"></div>
+<div id="dlg" class="win"></div>
+<div id="cg"><svg class="cr" id="cgc" viewBox="0 0 100 150"></svg><div class="win" id="cgt" style="font-size:19px;line-height:1.7"></div><button class="btn" id="cgb">つぎへ</button></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- save ---------- */
+const KEY='numcrystal1';
+let S={lv:1,exp:0,clr:[0,0,0,0,0,0,0,0],ok:0,ng:0,end:0};
+let hasSave=false;
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.clr){S=Object.assign(S,v);hasSave=true}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- sound ---------- */
+const AU={ctx:null,on:true,cur:null,want:null,timer:null,master:null,noise:null};
+function ac(){
+  if(!AU.ctx){try{AU.ctx=new(window.AudioContext||window.webkitAudioContext)();AU.master=AU.ctx.createGain();AU.master.gain.value=.5;AU.master.connect(AU.ctx.destination);
+    const b=AU.ctx.createBuffer(1,AU.ctx.sampleRate*.5,AU.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=b}catch(e){return null}}
+  if(AU.ctx.state==='suspended')AU.ctx.resume();return AU.ctx}
+const NT={c:0,'c#':1,d:2,'d#':3,e:4,f:5,'f#':6,g:7,'g#':8,a:9,'a#':10,b:11};
+const fq=n=>{const m=n.match(/^([a-g]#?)(\d)$/);return 440*Math.pow(2,(NT[m[1]]+12*(+m[2]+1)-69)/12)};
+const parse=s=>s.trim().split(/\s+/).map(t=>{const[n,d]=t.split(':');return[n==='-'?0:fq(n),+(d||1)]});
+function tone(f,t,d,w,v){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=w;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.setValueAtTime(v,t+Math.max(.02,d*.6));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+d+.03)}
+function nz(t,d,v,fr){const c=AU.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;f.type='bandpass';f.frequency.value=fr||1200;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(AU.master);s.start(t);s.stop(t+d)}
+const SONGS={
+ map:{bpm:92,ch:[
+  {w:'triangle',v:.2,n:'e5:3 d5:1 c5:2 g4:2 a4:3 b4:1 c5:4 d5:3 e5:1 f5:2 e5:2 d5:6 -:2 e5:3 d5:1 c5:2 a4:2 f5:3 e5:1 d5:4 c5:2 d5:2 b4:2 g4:2 c5:6 -:2'},
+  {w:'square',v:.045,n:'c3:4 g3:4 a2:4 e3:4 f2:4 c3:4 g2:4 g3:4 a2:4 e3:4 f2:4 d3:4 g2:4 g3:4 c3:4 c3:4'}]},
+ battle:{bpm:152,ch:[
+  {w:'square',v:.07,n:'a4:4 c5:4 e5:6 d5:2 c5:4 b4:4 g4:8 f4:4 a4:4 c5:6 b4:2 a4:4 g#4:4 e4:8'},
+  {w:'triangle',v:.22,n:'a2:2 a3:2 a2:2 a3:2 a2:2 a3:2 a2:2 a3:2 g2:2 g3:2 g2:2 g3:2 g2:2 g3:2 g2:2 g3:2 f2:2 f3:2 f2:2 f3:2 f2:2 f3:2 f2:2 f3:2 e2:2 e3:2 e2:2 e3:2 e2:2 e3:2 e2:2 e3:2'}]},
+ boss:{bpm:168,ch:[
+  {w:'sawtooth',v:.045,n:'d5:2 -:2 d5:2 f5:2 a5:6 g5:2 f5:4 e5:4 c5:8 a#4:2 -:2 a#4:2 d5:2 f5:6 e5:2 d5:4 c#5:4 a4:8'},
+  {w:'triangle',v:.24,n:'d2:2 d3:2 d2:2 d3:2 d2:2 d3:2 d2:2 d3:2 c2:2 c3:2 c2:2 c3:2 c2:2 c3:2 c2:2 c3:2 a#1:2 a#2:2 a#1:2 a#2:2 a#1:2 a#2:2 a#1:2 a#2:2 a1:2 a2:2 a1:2 a2:2 a1:2 a2:2 c#3:2 e3:2'}]},
+ win:{bpm:150,once:1,ch:[
+  {w:'square',v:.08,n:'g4:1 c5:1 e5:1 g5:3 -:1 e5:1 f5:2 a5:2 g5:6'},
+  {w:'triangle',v:.22,n:'c3:1 e3:1 g3:1 c4:3 -:1 c3:1 f3:2 f3:2 c3:6'}]},
+ title:{bpm:72,ch:[
+  {w:'triangle',v:.16,n:'c5:2 g5:2 e5:2 d5:2 c5:4 g4:4 a4:2 e5:2 d5:2 c5:2 b4:8 a4:2 e5:2 c5:2 b4:2 a4:4 f4:4 g4:2 d5:2 b4:2 g4:2 c5:8'},
+  {w:'sine',v:.18,n:'c3:8 g2:8 a2:8 e2:8 f2:8 d2:8 g2:8 c3:8'}]}
+};
+function stopM(){if(AU.timer){clearInterval(AU.timer);AU.timer=null}AU.cur=null}
+function music(n){AU.want=n;if(AU.cur===n)return;stopM();if(!AU.on||!n||!ac())return;AU.cur=n;
+  const S2=SONGS[n],st=60/S2.bpm/4,t0=AU.ctx.currentTime+.08;
+  const ch=S2.ch.map(c=>({n:parse(c.n),w:c.w,v:c.v,i:0,t:t0,done:0}));
+  AU.timer=setInterval(()=>{const now=AU.ctx.currentTime;let all=1;
+    for(const c of ch){while(!c.done&&c.t<now+.3){const[f,d]=c.n[c.i];if(f)tone(f,c.t,d*st*.92,c.w,c.v);c.t+=d*st;c.i++;if(c.i>=c.n.length){if(S2.once)c.done=1;else c.i=0}}if(!c.done)all=0}
+    if(all){clearInterval(AU.timer);AU.timer=null}},80)}
+function sfx(k){if(!AU.on||!ac())return;const t=AU.ctx.currentTime;
+  const seq=(ns,dt,w,v)=>ns.forEach((n,i)=>tone(fq(n),t+i*dt,dt*1.6,w,v));
+  if(k==='sel')tone(1320,t,.05,'square',.06);
+  else if(k==='ok')seq(['c6','e6','g6','c7'],.06,'triangle',.25);
+  else if(k==='ng'){tone(233,t,.16,'square',.08);tone(196,t+.16,.28,'square',.08)}
+  else if(k==='hit'){nz(t,.18,.6,1800);tone(120,t,.12,'square',.08)}
+  else if(k==='crit'){nz(t,.25,.7,2600);seq(['g6','c7'],.05,'square',.06)}
+  else if(k==='fire'){nz(t,.6,.5,600);const o=AU.ctx.createOscillator(),g=AU.ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(900,t+.4);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+.55)}
+  else if(k==='heal')seq(['c5','e5','g5','c6','e6','g6'],.07,'sine',.2);
+  else if(k==='hurt'){nz(t,.2,.5,500);tone(90,t,.2,'square',.1)}
+  else if(k==='sp'){seq(['c5','g5','c6','e6','g6','c7','e7'],.05,'square',.06);nz(t+.35,.6,.6,900)}
+  else if(k==='lv')seq(['c5','e5','g5','c6','g5','c6'],.09,'square',.07);
+  else if(k==='cry')seq(['e6','b6','e7','g#6','b6','e7','b7'],.11,'sine',.18);
+  else if(k==='die'){const o=AU.ctx.createOscillator(),g=AU.ctx.createGain();o.type='square';o.frequency.setValueAtTime(600,t);o.frequency.exponentialRampToValueAtTime(80,t+.5);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.55);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+.6)}
+}
+$('#snd').onclick=()=>{AU.on=!AU.on;$('#snd').textContent='おと：'+(AU.on?'オン':'オフ');if(AU.on){ac();const w=AU.want;AU.cur=null;music(w)}else stopM()};
+
+let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('pointerdown',()=>{if(document.visibilityState==='visible'&&gameOn)wake()});
+let gameOn=false;
+
+/* ---------- art ---------- */
+const dk=(h,f)=>{const n=parseInt(h.slice(1),16);return'#'+[n>>16,n>>8&255,n&255].map(x=>Math.max(0,Math.min(255,Math.round(f<1?x*f:x+(255-x)*(f-1))))).map(x=>x.toString(16).padStart(2,'0')).join('')};
+function crystal(c,broken){const l=dk(c,1.55),d=dk(c,.6);
+  return `<polygon points="50,4 82,48 50,146 18,48" fill="${c}"/><polygon points="50,4 50,146 18,48" fill="${l}"/><polygon points="50,4 82,48 50,58 18,48" fill="${dk(c,1.8)}" opacity=".7"/><polygon points="50,58 82,48 50,146" fill="${d}" opacity=".55"/><polygon points="34,30 42,22 38,70 30,52" fill="#fff" opacity=".55"/>${broken?'<path d="M30 40 L52 62 L40 84 L60 104 L50 130 M52 62 L72 56" stroke="#03041a" stroke-width="4" fill="none"/>':''}`}
+const SHC=['#5bd16a','#2fa86a','#3aa0ff','#c08a52','#ffd24a','#ff5a3a','#8ae8ff','#b070ff'];
+
+const EY=(x,y,r,ang)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#111" stroke-width="1.5"/><circle cx="${x+r*.3}" cy="${y+r*.1}" r="${r*.52}" fill="#111"/><circle cx="${x+r*.45}" cy="${y-r*.15}" r="${r*.18}" fill="#fff"/>${ang?`<path d="${x<50?`M${x-r-1} ${y-r-5}L${x+r+1} ${y-r}`:`M${x-r-1} ${y-r}L${x+r+1} ${y-r-5}`}" stroke="#111" stroke-width="3.2" stroke-linecap="round"/>`:''}`;
+const SHD=`<ellipse cx="50" cy="95" rx="34" ry="4.5" fill="#000" opacity=".35"/>`;
+const CROWN=(x,y,s)=>`<path d="M${x-12*s} ${y} L${x-14*s} ${y-14*s} L${x-6*s} ${y-6*s} L${x} ${y-17*s} L${x+6*s} ${y-6*s} L${x+14*s} ${y-14*s} L${x+12*s} ${y}Z" fill="#ffd24a" stroke="#9a6a00" stroke-width="1.5"/><circle cx="${x}" cy="${y-5*s}" r="${2.5*s}" fill="#e0463a"/>`;
+const MO=(x,y,w)=>`<path d="M${x-w} ${y} Q${x} ${y+w*.7} ${x+w} ${y}" stroke="#111" stroke-width="3" fill="${'#7a1020'}" stroke-linejoin="round"/>`;
+function E(k,c,boss){const d=dk(c,.72),l=dk(c,1.45);let s='';
+ switch(k){
+ case'blob':s=SHD+`<path d="M10 92 C5 60 30 22 50 20 C70 22 95 60 90 92Z" fill="${c}"/><path d="M10 92 C9 82 12 74 15 68 C30 86 70 88 88 72 C91 80 91 86 90 92Z" fill="${d}"/><ellipse cx="34" cy="40" rx="9" ry="5.5" fill="#fff" opacity=".6" transform="rotate(-35 34 40)"/>`+EY(42,58,7,boss)+EY(62,58,7,boss)+MO(53,72,7)+(boss?CROWN(52,24,1.3):'');break;
+ case'bat':s=SHD+`<path d="M50 48 L3 22 L11 42 L1 56 L18 56 L13 72Z" fill="${d}"/><path d="M50 48 L97 22 L89 42 L99 56 L82 56 L87 72Z" fill="${d}"/><path d="M34 32 L36 14 L46 28Z M66 32 L64 14 L54 28Z" fill="${c}"/><circle cx="50" cy="50" r="22" fill="${c}"/><ellipse cx="44" cy="40" rx="6" ry="4" fill="${l}"/>`+EY(43,48,6,1)+EY(59,48,6,1)+`<path d="M44 62 L56 62 L50 66Z" fill="#7a1020"/><path d="M46 62 L48 68 L50 62 M52 62 L54 68 L56 62" fill="#fff"/>`;break;
+ case'mush':s=SHD+`<rect x="30" y="48" width="40" height="44" rx="13" fill="#f6e6c6"/><rect x="30" y="76" width="40" height="16" rx="8" fill="#dcc79f"/><path d="M6 56 Q8 12 50 10 Q92 12 94 56 Q50 66 6 56Z" fill="${c}"/><path d="M6 56 Q50 66 94 56 Q90 62 50 70 Q10 62 6 56Z" fill="${d}"/><circle cx="30" cy="34" r="7" fill="#fff"/><circle cx="56" cy="24" r="8" fill="#fff"/><circle cx="76" cy="42" r="6" fill="#fff"/>`+EY(42,72,5,0)+EY(58,72,5,0)+MO(51,83,5);break;
+ case'owl':s=SHD+`<path d="M26 22 L32 8 L40 22Z M74 22 L68 8 L60 22Z" fill="${d}"/><ellipse cx="50" cy="56" rx="32" ry="36" fill="${c}"/><ellipse cx="50" cy="66" rx="20" ry="22" fill="${l}"/><path d="M18 50 Q8 72 26 84 Z M82 50 Q92 72 74 84Z" fill="${d}"/><circle cx="38" cy="40" r="12" fill="#ffe36b" stroke="${d}" stroke-width="3"/><circle cx="62" cy="40" r="12" fill="#ffe36b" stroke="${d}" stroke-width="3"/><circle cx="41" cy="41" r="6" fill="#111"/><circle cx="65" cy="41" r="6" fill="#111"/><path d="M46 50 L54 50 L50 58Z" fill="#ff9a2a"/><path d="M40 92 l3-6 3 6 M56 92 l3-6 3 6" stroke="#ff9a2a" stroke-width="3" fill="none"/>`;break;
+ case'tree':s=SHD+`<path d="M30 94 L34 50 L66 50 L70 94 L60 88 L50 95 L40 88Z" fill="#7a4a24"/><path d="M34 50 L38 94 L30 94Z" fill="#5a3214"/><circle cx="28" cy="34" r="22" fill="${d}"/><circle cx="74" cy="36" r="21" fill="${d}"/><circle cx="52" cy="22" r="24" fill="${c}"/><circle cx="36" cy="40" r="18" fill="${c}"/><circle cx="66" cy="42" r="18" fill="${c}"/><circle cx="46" cy="16" r="7" fill="${l}"/><ellipse cx="42" cy="62" rx="6" ry="7" fill="#2a1406"/><ellipse cx="60" cy="62" rx="6" ry="7" fill="#2a1406"/><circle cx="44" cy="63" r="2.5" fill="#ffe36b"/><circle cx="62" cy="63" r="2.5" fill="#ffe36b"/><path d="M40 76 L44 72 L48 77 L52 72 L56 77 L60 72 L63 76 L60 82 L44 82Z" fill="#2a1406"/>`;break;
+ case'frog':s=SHD+`<ellipse cx="22" cy="86" rx="14" ry="7" fill="${d}"/><ellipse cx="78" cy="86" rx="14" ry="7" fill="${d}"/><ellipse cx="50" cy="66" rx="40" ry="26" fill="${c}"/><ellipse cx="50" cy="76" rx="26" ry="14" fill="${l}"/><circle cx="32" cy="40" r="13" fill="${c}"/><circle cx="68" cy="40" r="13" fill="${c}"/>`+EY(32,40,8,0)+EY(68,40,8,0)+`<path d="M24 62 Q50 76 76 62" stroke="#111" stroke-width="3" fill="none"/><circle cx="26" cy="58" r="4" fill="#ff8aa0" opacity=".7"/><circle cx="74" cy="58" r="4" fill="#ff8aa0" opacity=".7"/>`;break;
+ case'fish':s=`<path d="M26 50 L4 28 L10 50 L4 72Z" fill="${d}"/><path d="M40 30 Q52 10 66 30Z" fill="${d}"/><ellipse cx="54" cy="50" rx="36" ry="23" fill="${c}"/><path d="M30 50 Q54 76 88 54 Q60 70 30 50Z" fill="${l}"/><path d="M42 32 Q38 50 42 68 M54 28 Q50 50 54 72" stroke="${d}" stroke-width="3" fill="none"/>`+EY(72,44,7,1)+`<path d="M84 56 Q88 58 90 54" stroke="#111" stroke-width="3" fill="none"/><path d="M44 66 L50 80 L56 68Z" fill="${d}"/>`;break;
+ case'crab':s=SHD+`<path d="M24 70 L8 88 M30 74 L18 92 M76 70 L92 88 M70 74 L82 92" stroke="${d}" stroke-width="5" stroke-linecap="round"/><path d="M26 58 L16 46 M74 58 L84 46" stroke="${d}" stroke-width="6"/><circle cx="14" cy="38" r="14" fill="${c}"/><circle cx="86" cy="38" r="14" fill="${c}"/><path d="M6 30 L16 38 L4 40Z M94 30 L84 38 L96 40Z" fill="#000" opacity=".8"/><ellipse cx="50" cy="64" rx="32" ry="20" fill="${c}"/><ellipse cx="50" cy="58" rx="24" ry="9" fill="${l}" opacity=".6"/><path d="M42 50 L40 32 M58 50 L60 32" stroke="${d}" stroke-width="4"/>`+EY(40,30,6,1)+EY(60,30,6,1)+MO(50,70,8)+(boss?CROWN(50,22,1.1):'');break;
+ case'rock':s=SHD+`<polygon points="12,92 6,60 22,26 52,12 80,22 95,56 88,92" fill="${c}"/><polygon points="12,92 6,60 22,26 30,60 26,92" fill="${l}" opacity=".6"/><polygon points="88,92 95,56 80,22 72,58 74,92" fill="${d}"/><path d="M52 12 L48 30 L56 40 M70 70 L78 80" stroke="${d}" stroke-width="2.5" fill="none"/>`+EY(40,52,7,1)+EY(62,52,7,1)+`<path d="M38 74 L66 74 L62 80 L42 80Z" fill="#2a2a2a"/><path d="M42 74 L44 78 L48 74 L52 78 L56 74 L60 78 L62 74" fill="#fff"/>`;break;
+ case'eagle':s=SHD+`<path d="M44 50 L2 24 L12 44 L4 54 L24 58 L22 70Z" fill="${d}"/><path d="M52 50 L94 18 L86 42 L98 50 L78 58 L80 70Z" fill="${d}"/><ellipse cx="48" cy="60" rx="22" ry="26" fill="${c}"/><ellipse cx="50" cy="66" rx="13" ry="16" fill="${l}"/><circle cx="58" cy="34" r="15" fill="#f6f2e8"/><path d="M70 30 Q84 34 74 44 L70 40Z" fill="#ffc21a"/>`+EY(62,30,5,1)+`<path d="M40 88 l-4 6 M44 88 l0 7 M56 88 l0 7 M60 88 l4 6" stroke="#ffc21a" stroke-width="3"/>`;break;
+ case'clock':{let tk='';for(let i=0;i<12;i++){const a=i*Math.PI/6;tk+=`<line x1="${50+Math.sin(a)*24}" y1="${52-Math.cos(a)*24}" x2="${50+Math.sin(a)*28}" y2="${52-Math.cos(a)*28}" stroke="#555" stroke-width="2"/>`}
+   s=SHD+`<path d="M34 82 L30 94 M66 82 L70 94" stroke="${d}" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="10" r="6" fill="#ffd24a"/><circle cx="50" cy="52" r="38" fill="${c}"/><circle cx="50" cy="52" r="31" fill="#fffbe8"/>${tk}<path d="M50 52 L50 30 M50 52 L66 58" stroke="#e0463a" stroke-width="4" stroke-linecap="round"/>`+EY(38,46,6,boss)+EY(62,46,6,boss)+MO(50,66,7)+(boss?CROWN(50,18,1.2):'');break}
+ case'gear':{let p='';const n=8;for(let i=0;i<n*2;i++){const a=i*Math.PI/n,r=i%2?32:42,a2=a+Math.PI/n;p+=`${i?'L':'M'}${(50+Math.cos(a)*r).toFixed(1)} ${(52+Math.sin(a)*r).toFixed(1)} L${(50+Math.cos(a2-.12)*r).toFixed(1)} ${(52+Math.sin(a2-.12)*r).toFixed(1)} `}
+   s=SHD+`<path d="${p}Z" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="50" cy="52" r="22" fill="${d}"/>`+EY(50,52,12,1);break}
+ case'flame':s=SHD+`<path d="M50 6 C62 28 88 40 82 70 C78 88 62 95 50 95 C38 95 22 88 18 70 C12 46 40 34 50 6Z" fill="${c}"/><path d="M50 34 C58 48 72 56 68 74 C64 88 36 88 32 74 C28 60 44 50 50 34Z" fill="#ffe36b"/>`+EY(42,66,6,1)+EY(60,66,6,1)+MO(51,80,6);break;
+ case'dragon':s=SHD+`<path d="M24 76 Q2 80 6 60 Q14 70 26 66Z" fill="${c}"/><path d="M40 46 L8 8 L20 36 L4 30 L26 56Z" fill="${d}"/><ellipse cx="44" cy="68" rx="26" ry="20" fill="${c}"/><ellipse cx="48" cy="74" rx="16" ry="12" fill="#ffd27a"/><path d="M56 56 Q62 36 70 30 L80 40 Q70 46 66 62Z" fill="${c}"/><path d="M62 18 L60 6 L70 16 M74 18 L80 6 L80 20" stroke="#f4e8c8" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="76" cy="30" rx="18" ry="13" fill="${c}"/><path d="M80 36 L96 36 L92 40 L80 42Z" fill="${d}"/><path d="M84 36 L86 40 L88 36 L90 40" stroke="#fff" stroke-width="1.5" fill="none"/>`+EY(76,26,5,1)+`<path d="M34 86 L32 94 L40 94 M54 86 L56 94 L62 94" stroke="${d}" stroke-width="5" fill="none" stroke-linecap="round"/>`;break;
+ case'snow':s=SHD+`<path d="M30 58 L10 44 M70 58 L90 46" stroke="#6b4422" stroke-width="3"/><circle cx="50" cy="72" r="24" fill="#f4fbff"/><circle cx="50" cy="40" r="17" fill="#f4fbff"/><ellipse cx="44" cy="70" rx="8" ry="14" fill="#cfe6f5" opacity=".7"/><path d="M34 52 Q50 60 66 52 L66 58 Q50 66 34 58Z" fill="${c}"/><rect x="36" y="16" width="28" height="12" rx="2" fill="#555"/><rect x="32" y="26" width="36" height="4" rx="2" fill="#333"/>`+EY(44,38,4.5,1)+EY(58,38,4.5,1)+`<path d="M52 44 L68 47 L52 49Z" fill="#ff8a1a"/>`;break;
+ case'ice':s=SHD+`<polygon points="50,4 76,34 68,92 32,92 24,34" fill="${c}"/><polygon points="50,4 50,92 32,92 24,34" fill="${l}" opacity=".7"/><polygon points="50,4 76,34 50,44 24,34" fill="#fff" opacity=".5"/>`+EY(42,56,6,1)+EY(60,56,6,1)+MO(51,72,6);break;
+ case'queen':s=SHD+`<path d="M50 30 L22 50 L8 94 L50 86 L92 94 L78 50Z" fill="${d}"/><path d="M50 34 L80 94 L20 94Z" fill="${c}"/><path d="M50 34 L62 94 L38 94Z" fill="${l}" opacity=".6"/><path d="M84 30 L84 90" stroke="#cfe" stroke-width="3"/><path d="M84 22 l0 16 M76 30 l16 0 M78 24 l12 12 M90 24 l-12 12" stroke="#fff" stroke-width="2.5"/><circle cx="50" cy="26" r="13" fill="#e4f6ff"/><path d="M37 22 Q50 2 63 22 L60 14 L50 18 L40 14Z" fill="#9fe4ff"/>`+CROWN(50,16,.9)+EY(45,27,4,1)+EY(56,27,4,1)+`<path d="M46 34 Q51 37 56 34" stroke="#7a1020" stroke-width="2" fill="none"/>`;break;
+ case'cloud':s=`<path d="M30 82 l-4 10 M48 86 l-4 10 M66 82 l-4 10" stroke="#6bc0ff" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="56" r="18" fill="${d}"/><circle cx="72" cy="56" r="18" fill="${d}"/><circle cx="50" cy="44" r="24" fill="${c}"/><circle cx="32" cy="54" r="16" fill="${c}"/><circle cx="68" cy="54" r="16" fill="${c}"/><rect x="24" y="54" width="52" height="20" rx="10" fill="${c}"/><circle cx="42" cy="34" r="8" fill="${l}"/>`+EY(42,54,6,1)+EY(60,54,6,1)+MO(51,66,5);break;
+ case'bolt':s=SHD+`<polygon points="58,4 20,54 46,54 34,96 82,38 56,38 70,4" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>`+EY(46,40,5.5,1)+EY(62,40,5.5,1);break;
+ case'demon':s=SHD+`<path d="M50 22 L96 96 L4 96Z" fill="#26103e"/><path d="M50 22 L84 96 L16 96Z" fill="#4a1f78"/><path d="M30 60 L10 40 L20 64Z M70 60 L90 40 L80 64Z" fill="#26103e"/><circle cx="50" cy="66" r="13" fill="#ffd24a" stroke="#9a6a00" stroke-width="2"/><ellipse cx="50" cy="66" rx="6" ry="8" fill="none" stroke="#9a2a00" stroke-width="3"/><path d="M36 22 Q26 10 30 0 Q34 12 42 16Z M64 22 Q74 10 70 0 Q66 12 58 16Z" fill="#e8dcc0"/><circle cx="50" cy="30" r="16" fill="#6b5a8a"/>`+CROWN(50,16,1.1)+`<path d="M38 28 L47 31 L38 33Z M62 28 L53 31 L62 33Z" fill="#ff2a2a"/><path d="M42 39 L46 37 L50 40 L54 37 L58 39" stroke="#111" stroke-width="2" fill="none"/>`;break;
+ }
+ return `<svg viewBox="0 0 100 100"><g class="bob">${s}</g></svg>`}
+
+function HERO(j){let s=`<ellipse cx="30" cy="69" rx="15" ry="3" fill="#000" opacity=".35"/>`;
+ if(j===0)s+=`<path d="M36 30 L50 62 L32 62Z" fill="#c8323c"/><rect x="21" y="52" width="7" height="14" fill="#2a3e8a"/><rect x="32" y="52" width="7" height="14" fill="#2a3e8a"/><rect x="19" y="63" width="10" height="5" rx="2" fill="#5a3214"/><rect x="31" y="63" width="10" height="5" rx="2" fill="#5a3214"/><rect x="19" y="31" width="23" height="24" rx="5" fill="#3a6ee0"/><rect x="19" y="31" width="8" height="24" rx="4" fill="#6b98ff"/><rect x="19" y="47" width="23" height="4" fill="#d9a92b"/><rect x="2" y="36" width="19" height="3.5" fill="#eef4ff"/><rect x="2" y="36" width="19" height="1.5" fill="#fff"/><rect x="19" y="32" width="3.5" height="10" fill="#d9a92b"/><circle cx="18" cy="38" r="4" fill="#ffd6b0"/><circle cx="30" cy="21" r="11" fill="#ffd6b0"/><path d="M18 21 Q18 7 31 7 Q43 7 42 22 L38 15 Q30 18 20 17Z" fill="#c9d3e6"/><path d="M18 18 L42 18" stroke="#8b95ad" stroke-width="2"/><path d="M33 7 Q46 -2 50 9 Q42 6 36 11Z" fill="#e0463a"/><circle cx="23" cy="23" r="1.8" fill="#222"/><path d="M22 28 L26 28" stroke="#c87a5a" stroke-width="1.2"/>`;
+ if(j===1)s+=`<path d="M10 66 L10 18" stroke="#8a5a2a" stroke-width="3"/><polygon points="10,8 12.5,14 19,14 14,18 16,24 10,20.5 4,24 6,18 1,14 7.5,14" fill="#ffe36b" stroke="#c98a12" stroke-width="1"/><path d="M17 34 L43 34 L49 66 L12 66Z" fill="#7a4cc9"/><path d="M17 34 L26 34 L22 66 L12 66Z" fill="#a27cf0"/><rect x="20" y="50" width="24" height="3" fill="#ffd24a"/><circle cx="12" cy="44" r="4" fill="#ffd6b0"/><circle cx="30" cy="26" r="10" fill="#ffd6b0"/><path d="M38 22 Q42 30 40 34 L34 30Z" fill="#ff9a5a"/><ellipse cx="30" cy="19" rx="19" ry="4.5" fill="#5a2ea6"/><path d="M18 19 L42 19 L38 2 Q46 -2 48 6 Q42 2 40 6 Z" fill="#7a4cc9"/><rect x="21" y="14" width="19" height="4" fill="#ffd24a"/><circle cx="23" cy="27" r="1.8" fill="#222"/><circle cx="22" cy="31" r="1.6" fill="#ff9ab0" opacity=".7"/>`;
+ if(j===2)s+=`<path d="M8 64 L12 26" stroke="#e8e8f0" stroke-width="3"/><path d="M12 22 C8 14 2 22 12 28 C22 22 16 14 12 22Z" fill="#ff6ba8"/><path d="M16 32 L44 32 L48 66 L12 66Z" fill="#3fc79a"/><path d="M28 32 L32 32 L34 66 L26 66Z" fill="#f4fff8"/><path d="M12 62 L48 62 L48 66 L12 66Z" fill="#f4fff8"/><circle cx="12" cy="40" r="4" fill="#ffd6b0"/><path d="M17 30 Q16 8 32 8 Q46 8 44 30 L44 40 L38 36 L38 26 L22 26 L20 34Z" fill="#7fe0bd"/><circle cx="30" cy="25" r="9.5" fill="#ffd6b0"/><path d="M21 22 Q24 14 36 16 L36 20 Q28 18 21 22Z" fill="#7a4a24"/><circle cx="38" cy="12" r="4" fill="#ff6ba8"/><circle cx="38" cy="12" r="1.6" fill="#ffe36b"/><circle cx="24" cy="26" r="1.8" fill="#222"/><circle cx="23" cy="30" r="1.6" fill="#ff9ab0" opacity=".7"/>`;
+ return `<svg viewBox="0 0 60 72">${s}</svg>`}
+
+function BG(i){const sk=[['#6fc3ff','#d4f1ff'],['#1d5a52','#7fbfa0'],['#78c8ff','#e6f7ff'],['#ff9a5a','#ffe0a8'],['#8a7ad6','#f0d6ff'],['#3a0a12','#a83218'],['#0a1438','#2a4a8a'],['#4a1a8a','#ff9ad6']][i];
+ const gd=[['#6cc04a','#3f8a2a'],['#3d7a3a','#1f4a22'],['#7cc45a','#4a8a3a'],['#a07850','#6a4a2a'],['#c8b8a0','#8a7a6a'],['#3a2a2a','#1a1010'],['#b8e4ff','#6aa8d8'],['#f4eaff','#c8b0f0']][i];
+ let x='';
+ if(i===0)x=`<ellipse cx="80" cy="170" rx="150" ry="60" fill="#8ad46a"/><ellipse cx="330" cy="175" rx="140" ry="55" fill="#7cc85a"/><circle cx="340" cy="50" r="22" fill="#fff6c0"/>`+[40,120,200,300,360].map(a=>`<circle cx="${a}" cy="${250+a%40}" r="4" fill="#fff"/><circle cx="${a}" cy="${250+a%40}" r="1.8" fill="#ffd24a"/>`).join('');
+ if(i===1)x=[20,90,170,250,330,390].map((a,k)=>`<rect x="${a-8}" y="60" width="16" height="130" fill="#2a1a0a"/><circle cx="${a}" cy="${60+k%2*20}" r="${46-k%3*6}" fill="${k%2?'#174a2a':'#0f3a20'}"/>`).join('');
+ if(i===2)x=`<ellipse cx="200" cy="175" rx="260" ry="40" fill="#5a9a4a"/><path d="M0 230 Q200 200 400 236 L400 270 Q200 236 0 266Z" fill="#3a9aff"/><path d="M0 238 Q200 210 400 244" stroke="#bfe6ff" stroke-width="3" fill="none"/>`+[30,60,350,370].map(a=>`<path d="M${a} 300 l0 -40 M${a+6} 300 l0 -30" stroke="#2a6a2a" stroke-width="3"/>`).join('');
+ if(i===3)x=`<polygon points="-20,190 90,40 200,190" fill="#6a4a3a"/><polygon points="90,40 118,78 100,72 80,82 70,66" fill="#fff"/><polygon points="160,190 290,20 420,190" fill="#7a5a44"/><polygon points="290,20 322,62 300,56 276,68 262,56" fill="#fff"/>`;
+ if(i===4)x=[[10,90],[60,120],[240,100],[300,130],[350,80]].map(([a,h])=>`<rect x="${a}" y="${190-h}" width="44" height="${h}" fill="#5a4a8a"/>`+[0,1,2].map(r=>`<rect x="${a+8}" y="${200-h+r*24}" width="9" height="11" fill="#ffe36b"/><rect x="${a+26}" y="${200-h+r*24}" width="9" height="11" fill="#ffe36b"/>`).join('')).join('')+`<rect x="150" y="30" width="60" height="160" fill="#4a3a7a"/><polygon points="145,30 180,0 215,30" fill="#3a2a6a"/><circle cx="180" cy="70" r="22" fill="#fffbe8" stroke="#3a2a6a" stroke-width="4"/><path d="M180 70 L180 54 M180 70 L192 74" stroke="#333" stroke-width="3"/>`;
+ if(i===5)x=`<polygon points="60,190 170,40 230,40 340,190" fill="#2a1414"/><path d="M170 40 Q200 20 230 40 L214 90 L200 70 L186 100Z" fill="#ff5a1a"/><circle cx="190" cy="16" r="16" fill="#555" opacity=".6"/><circle cx="214" cy="0" r="20" fill="#555" opacity=".5"/>`;
+ if(i===6)x=[0,40,80,130,170,220,260,300,350,390].map((a,k)=>`<polygon points="${a},0 ${a+20},0 ${a+10},${40+k%3*25}" fill="#8ae8ff" opacity=".8"/>`).join('')+`<polygon points="20,190 60,120 100,190" fill="#5aa8d8"/><polygon points="300,190 350,100 400,190" fill="#5aa8d8"/>`;
+ if(i===7)x=`<rect x="150" y="60" width="100" height="120" fill="#3a1a6a"/>`+[150,190,230].map(a=>`<rect x="${a}" y="44" width="20" height="20" fill="#3a1a6a"/>`).join('')+`<rect x="130" y="40" width="26" height="140" fill="#2a0a5a"/><polygon points="126,40 143,4 160,40" fill="#2a0a5a"/><rect x="244" y="40" width="26" height="140" fill="#2a0a5a"/><polygon points="240,40 257,4 274,40" fill="#2a0a5a"/><rect x="190" y="130" width="20" height="50" rx="10" fill="#ffd24a"/>`+[[40,150],[330,160],[90,90],[350,70]].map(([a,b])=>`<ellipse cx="${a}" cy="${b}" rx="40" ry="14" fill="#fff" opacity=".75"/>`).join('');
+ return `<svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sk${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sk[0]}"/><stop offset="1" stop-color="${sk[1]}"/></linearGradient><linearGradient id="gd${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${gd[0]}"/><stop offset="1" stop-color="${gd[1]}"/></linearGradient></defs><rect width="400" height="320" fill="url(#sk${i})"/>${i===6?'':''}<rect y="180" width="400" height="140" fill="url(#gd${i})"/>${x}<rect y="180" width="400" height="6" fill="#000" opacity=".12"/></svg>`}
+
+/* ---------- questions ---------- */
+const OBJ=[['🍎','りんご'],['🐟','さかな'],['🌷','花'],['⭐','ほし'],['🍙','おにぎり'],['🐞','てんとうむし'],['🚗','車'],['🎈','ふうせん'],['🍓','いちご'],['🐥','ひよこ']];
+const AN=[['🐶','いぬ'],['🐱','ねこ'],['🐰','うさぎ'],['🐻','くま'],['🐼','パンダ'],['🐸','かえる'],['🐵','さる'],['🐷','ぶた'],['🐯','とら']];
+const BX='<b class="bx">?</b>';
+const eq=s=>`<div class="eq">${s}</div>`;
+const tx=s=>`<div class="tx">${s}</div>`;
+function nch(a,lo,hi){const s=new Set([a]);let k=0;while(s.size<4&&k<300){k++;const v=a+R(-3,3);if(v>=lo&&v<=hi)s.add(v)}let v=lo;while(s.size<4){s.add(v);v++}return shuf([...s]).map(String)}
+function sch(a,arr){const s=[a];for(const x of shuf(arr.filter(y=>y!==a)))if(s.length<4&&!s.includes(x))s.push(x);return shuf(s)}
+const Q=(q,a,ch,x,sm)=>({q,a:String(a),ch,x,sm});
+const ctr=n=>`${n}こ`;
+
+function cntHTML(e,n){let r='';for(let i=0;i<n;i+=5)r+=`<div>${Array.from({length:Math.min(5,n-i)},()=>`<span>${e}</span>`).join('')}</div>`;return `<div class="cnt">${r}</div>`}
+const G={
+ kazu(){const t=R(1,4);
+  if(t===1){const n=R(1,10),o=pick(OBJ);return Q(tx(`${o[1]}は いくつ あるかな？`)+cntHTML(o[0],n),n,nch(n,1,10),n>5?`5つの まとまりと ${n-5}こで <b>${n}</b>。`:`1、2…と じゅんに かぞえて <b>${n}</b>。`)}
+  if(t===2){const L=R(5,7),row=shuf(AN.slice()).slice(0,L),k=R(1,L-1),fr=Math.random()<.6;const idx=fr?k-1:L-k,a=row[idx][0];
+   const near=row.filter((_,i)=>Math.abs(i-idx)<=2).map(x=>x[0]);
+   return Q(tx(`${fr?'まえ':'うしろ'}から ${k}ばんめは だれ？`)+`<div class="ln"><span class="tag f">まえ</span>${row.map(x=>`<span>${x[0]}</span>`).join('')}<span class="tag">うしろ</span></div>`,a,sch(a,near.concat(row.map(x=>x[0]))),`${fr?'まえ':'うしろ'}から 1、2…と かぞえて、${k}ばんめは <b>${row[idx][1]}</b>。`)}
+  if(t===3){let a=R(0,10),b=R(0,10);while(b===a)b=R(0,10);const big=Math.random()<.6,ans=big?Math.max(a,b):Math.min(a,b);
+   return Q(tx(`${big?'大きい':'小さい'} ほうは どっち？`),ans,[String(a),String(b)],`${Math.max(a,b)}の ほうが ${Math.min(a,b)}より 大きい。だから <b>${ans}</b>。`)}
+  const up=Math.random()<.65,st=up?R(0,6):R(4,10),seq=[0,1,2,3].map(i=>up?st+i:st-i),h=R(1,3),ans=seq[h];
+  return Q(tx('□に はいる かずは？')+eq(seq.map((v,i)=>i===h?BX:v).join(' , ')),ans,nch(ans,0,10),`${up?'1ずつ ふえて':'1ずつ へって'} いるので <b>${ans}</b>。`)},
+ ikutsu(){const t=R(1,3);
+  if(t===3){const a=R(1,9),showv=Math.random()<.6;return Q(tx('あと いくつで 10に なる？')+(showv?`<div class="tf">${Array.from({length:10},(_,i)=>`<i class="${i<a?'on':''}"></i>`).join('')}</div>`:'')+eq(`${a} と ${BX} で 10`),10-a,nch(10-a,1,9),`${a}と <b>${10-a}</b>で 10。`)}
+  const n=R(4,10),a=R(1,n-1),b=n-a,showv=Math.random()<.5,dots=showv?`<div class="dots">${'<i class="on"></i>'.repeat(a)}${'<i></i>'.repeat(b)}</div>`:'';
+  if(t===1)return Q(tx(`${n}は ${a}と いくつ？`)+dots+eq(`${n} は ${a} と ${BX}`),b,nch(b,1,9),`${a}と <b>${b}</b>で ${n}。`);
+  return Q(tx(`いくつと ${b}で ${n}？`)+dots+eq(`${BX} と ${b} で ${n}`),a,nch(a,1,9),`<b>${a}</b>と ${b}で ${n}。`)},
+ tashi(){const t=R(1,6);
+  if(t<=2){const a=R(0,9),b=R(Math.random()<.1?0:1,10-a);return Q(tx('けいさん しよう'),a+b,nch(a+b,0,10),`${a}と ${b}で <b>${a+b}</b>。`,eq(`${a} + ${b} = ${BX}`))}
+  if(t<=4){const a=R(1,10),b=R(0,a);return Q(tx('けいさん しよう'),a-b,nch(a-b,0,10),`${a}から ${b}を とると <b>${a-b}</b>。`,eq(`${a} − ${b} = ${BX}`))}
+  if(t===5){const a=R(1,7),b=R(1,10-a),s=pick([[`赤い 花が ${a}本、白い 花が ${b}本 あります。あわせて なん本？`,'本'],[`ことりが ${a}わ います。${b}わ とんで くると、なんわに なる？`,'わ'],[`いちごが ${a}こ あります。${b}こ もらうと、ぜんぶで なんこ？`,'こ']]);
+   return Q(tx(s[0]),a+b,nch(a+b,1,10),`${a} + ${b} = <b>${a+b}</b>。こたえ ${a+b}${s[1]}。`)}
+  const a=R(3,10),b=R(1,a-1),s=pick([[`あめが ${a}こ あります。${b}こ たべると、のこりは なんこ？`,'こ'],[`こどもが ${a}人 います。${b}人 かえると、のこりは なん人？`,'人'],[`いぬが ${a}ひき、ねこが ${b}ひき います。ちがいは なんびき？`,'ひき']]);
+  return Q(tx(s[0]),a-b,nch(a-b,0,10),`${a} − ${b} = <b>${a-b}</b>。こたえ ${a-b}${s[1]}。`)},
+ n20(){const t=R(1,7);
+  if(t===1){const b=R(1,9);return Q(tx(`10と ${b}で いくつ？`)+`<div class="tiles"><span class="tn">${'<i></i>'.repeat(10)}</span><span class="on1">${'<i></i>'.repeat(b)}</span></div>`,10+b,nch(10+b,10,20),`10と ${b}で <b>${10+b}</b>。`)}
+  if(t===2){const b=R(1,9);return Q(tx(`${10+b}は 10と いくつ？`)+eq(`${10+b} は 10 と ${BX}`),b,nch(b,1,9),`${10+b}は 10と <b>${b}</b>。`)}
+  if(t===3){const b=R(1,8),c=R(1,9-b);return Q(tx('けいさん しよう'),10+b+c,nch(10+b+c,10,20),`${b} + ${c} = ${b+c}。10と ${b+c}で <b>${10+b+c}</b>。`,eq(`${10+b} + ${c} = ${BX}`))}
+  if(t===4){const b=R(1,9),c=Math.random()<.3?b:R(1,b);return Q(tx('けいさん しよう'),10+b-c,nch(10+b-c,0,20),`${b} − ${c} = ${b-c}。10と ${b-c}で <b>${10+b-c}</b>。`,eq(`${10+b} − ${c} = ${BX}`))}
+  if(t===5){const d=pick([1,2]),up=Math.random()<.6,st=up?R(8,20-3*d):R(10+3*d,20),seq=[0,1,2,3].map(i=>up?st+i*d:st-i*d),h=R(1,3),ans=seq[h];
+   return Q(tx('□に はいる かずは？')+eq(seq.map((v,i)=>i===h?BX:v).join(' , ')),ans,nch(ans,0,20),`${d}ずつ ${up?'ふえて':'へって'} いるので <b>${ans}</b>。`)}
+  if(t===6){const k=R(1,3);let a,b,c,s,v;
+   if(k===1){a=R(1,5);b=R(1,4);c=R(1,10-a-b>0?10-a-b:1);if(a+b+c>10)c=10-a-b;s=`${a} + ${b} + ${c}`;v=a+b+c}
+   else if(k===2){a=R(6,10);b=R(1,3);c=R(1,a-b-1);s=`${a} − ${b} − ${c}`;v=a-b-c}
+   else{a=R(2,6);b=R(1,4);c=R(1,a+b-1);s=`${a} + ${b} − ${c}`;v=a+b-c}
+   return Q(tx('まえから じゅんに けいさん しよう'),v,nch(v,0,20),`まえから じゅんに けいさんして <b>${v}</b>。`,eq(`${s} = ${BX}`))}
+  const a=R(3,7),b=R(1,4),c=R(1,a+b-1);return Q(tx(`バスに ${a}人 のって います。${b}人 のって きて、${c}人 おりました。いま なん人？`),a+b-c,nch(a+b-c,0,12),`${a} + ${b} − ${c} = <b>${a+b-c}</b>。こたえ ${a+b-c}人。`)},
+ tokei(){const h=R(1,12),half=Math.random()<.5,lab=(H,m)=>m?`${H}じはん`:`${H}じ`,nx=h%12+1,pv=(h+10)%12+1,a=lab(h,half);
+  const c=half?[lab(h,0),lab(nx,1),lab(pv,1),...(h!==6?['6じ']:[]),lab(nx,0)]:[lab(h,1),lab(nx,0),lab(pv,0),...(h!==12?['12じ']:[]),lab(pv,1)];
+  return Q(tx('なんじ かな？')+clock(h,half?30:0),a,sch(a,c),`みじかい はりが ${half?`${h}と ${nx}の あいだ`:h}、ながい はりが ${half?'6':'12'}。だから <b>${a}</b>。`,null,1)},
+ kuriage(){let a=R(2,9),b=R(2,9);while(a+b<=10){a=R(2,9);b=R(2,9)}const s=a+b,r=10-a,x=`${a}は あと ${r}で 10。${b}を ${r}と ${b-r}に わけて、10と ${b-r}で <b>${s}</b>。`;
+  if(Math.random()<.25){const w=pick([[`みかんが ${a}こ あります。${b}こ もらうと、ぜんぶで なんこ？`],[`はとが ${a}わ います。${b}わ とんで くると、なんわ？`],[`赤い 車が ${a}だい、青い 車が ${b}だい。あわせて なんだい？`]]);return Q(tx(w[0]),s,nch(s,10,18),x)}
+  return Q(tx('くりあがりに ちゅうい！'),s,nch(s,10,18),x,eq(`${a} + ${b} = ${BX}`))},
+ kurisage(){const a=R(11,18),u=a-10,b=R(u+1,9),v=a-b,x=`${a}を 10と ${u}に わける。10 − ${b} = ${10-b}、${10-b}と ${u}で <b>${v}</b>。`;
+  if(Math.random()<.25){const w=pick([`あめが ${a}こ あります。${b}こ たべると、のこりは なんこ？`,`こどもが ${a}人 います。${b}人 かえると、のこりは なん人？`,`いぬが ${a}ひき、ねこが ${b}ひき います。ちがいは なんびき？`]);return Q(tx(w),v,nch(v,1,9),x)}
+  return Q(tx('くりさがりに ちゅうい！'),v,nch(v,1,9),x,eq(`${a} − ${b} = ${BX}`))},
+ ookii(){const t=R(1,7);
+  if(t===1){const a=R(2,9),b=R(0,9),n=a*10+b;return Q(tx(`10が ${a}こと 1が ${b}こで いくつ？`),n,sch(String(n),[String(b*10+a),String(n+10),String(n-1),String(n+1),String(a+b)].filter(x=>+x>0)),`10が ${a}こで ${a*10}、1が ${b}こで ${b}。あわせて <b>${n}</b>。`)}
+  if(t===2){const a=R(2,9),b=R(1,9),n=a*10+b,ans=`${a}と ${b}`;return Q(tx(`${n}は、10が いくつと 1が いくつ？`),ans,sch(ans,[`${b}と ${a}`,`${a}と ${b+1}`,`${a-1}と ${b}`,`${a+1}と ${b}`].filter(x=>!x.startsWith('0'))),`${n}の 十のくらいは ${a}、一のくらいは ${b}。10が <b>${a}こ</b>と 1が <b>${b}こ</b>。`,null,1)}
+  if(t===3){if(Math.random()<.5){const a=R(1,8),b=R(1,9-a);return Q(tx('けいさん しよう'),(a+b)*10,nch(a+b,1,10).map(x=>String(x*10)),`10が ${a}こと ${b}こで ${a+b}こ。だから <b>${(a+b)*10}</b>。`,eq(`${a*10} + ${b*10} = ${BX}`))}
+   const a=R(3,10),b=R(1,a-1);return Q(tx('けいさん しよう'),(a-b)*10,nch(a-b,1,9).map(x=>String(x*10)),`10が ${a}こから ${b}こ とって ${a-b}こ。だから <b>${(a-b)*10}</b>。`,eq(`${a*10} − ${b*10} = ${BX}`))}
+  if(t===4){const a=R(2,9),u=R(0,8);if(Math.random()<.5){const c=R(1,9-u),v=a*10+u+c;return Q(tx('けいさん しよう'),v,nch(v,a*10,a*10+9),`一のくらいだけ けいさん。${u} + ${c} = ${u+c}。だから <b>${v}</b>。`,eq(`${a*10+u} + ${c} = ${BX}`))}
+   const u2=R(1,9),c=R(1,u2),v=a*10+u2-c;return Q(tx('けいさん しよう'),v,nch(v,a*10,a*10+9),`一のくらいだけ けいさん。${u2} − ${c} = ${u2-c}。だから <b>${v}</b>。`,eq(`${a*10+u2} − ${c} = ${BX}`))}
+  if(t===5){const d=pick([1,5,10]),up=Math.random()<.7;let st=d===1?R(20,96):d===5?R(1,16)*5:R(1,6)*10;if(!up)st=d===1?R(24,99):d===5?R(4,20)*5:R(4,10)*10;
+   const seq=[0,1,2,3].map(i=>up?st+i*d:st-i*d).filter(v=>v>=0&&v<=100);if(seq.length<4)return G.ookii();const h=R(1,3),ans=seq[h];
+   return Q(tx('□に はいる かずは？')+eq(seq.map((v,i)=>i===h?BX:v).join(' , ')),ans,sch(String(ans),[ans+d,ans-d,ans+1,ans-1,ans+10,ans-10].filter(v=>v>=0&&v<=100).map(String)),`${d}ずつ ${up?'ふえて':'へって'} いるので <b>${ans}</b>。`)}
+  if(t===6){let a=R(2,9),b=R(1,9);while(a===b)b=R(1,9);const x=a*10+b,y=b*10+a,big=Math.random()<.6,ans=big?Math.max(x,y):Math.min(x,y);
+   return Q(tx(`${big?'大きい':'小さい'} ほうは どっち？`),ans,[String(x),String(y)],`十のくらいを くらべる。${Math.max(x,y)}の ほうが 大きい。だから <b>${ans}</b>。`)}
+  const k=R(1,3);if(k===1)return Q(tx('100より 1 小さい かずは？'),99,['99','90','101','98'],'100の 1つ まえは <b>99</b>。');
+  if(k===2){const a=R(5,9)*10;return Q(tx(`${a}より 10 大きい かずは？`),a+10,sch(String(a+10),[a+1,a-10,a+20,a+11].map(String)),`10が 1こ ふえて <b>${a+10}</b>。`)}
+  return Q(tx('10が 10こで いくつ？'),100,['100','10','20','1000'],'10が 10こで <b>100</b>（ひゃく）。')},
+ jifun(){const h=R(1,12),m=R(1,59),a=fun(h,m),c=[];
+  if(m>=30)c.push(fun(h%12+1,m));if(m%5===0&&m/5!==m)c.push(fun(h,m/5));
+  c.push(fun(h,(m+5)%60||5),fun(h,(m+55)%60||55),fun(h,m===59?58:m+1),fun((h+10)%12+1,m));
+  return Q(tx('なんじ なんぷん かな？')+clock(h,m),a,sch(a,c),`みじかい はりで ${h}じ、ながい はりで ${m}${pun(m)}。だから <b>${a}</b>。${m>=30?'<br>みじかい はりが つぎの かずの ちかくに あっても、まだ '+h+'じ。':''}`,null,1)}
+};
+const pun=m=>[0,1,3,4,6,8].includes(m%10)?'ぷん':'ふん';
+const fun=(h,m)=>`${h}じ ${m}${pun(m)}`;
+function clock(h,m){let s='';for(let i=0;i<60;i++){const a=i*Math.PI/30,big=i%5===0;s+=`<line x1="${60+Math.sin(a)*(big?49:52)}" y1="${60-Math.cos(a)*(big?49:52)}" x2="${60+Math.sin(a)*55}" y2="${60-Math.cos(a)*55}" stroke="#333" stroke-width="${big?2.2:1}"/>`}
+ for(let i=1;i<=12;i++){const a=i*Math.PI/6;s+=`<text x="${60+Math.sin(a)*40}" y="${60-Math.cos(a)*40+5}" text-anchor="middle" font-size="14" fill="#222" font-family="sans-serif" font-weight="700">${i}</text>`}
+ const ha=((h%12)+m/60)*Math.PI/6,ma=m*Math.PI/30;
+ s+=`<line x1="60" y1="60" x2="${60+Math.sin(ha)*27}" y2="${60-Math.cos(ha)*27}" stroke="#e0463a" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="60" x2="${60+Math.sin(ma)*45}" y2="${60-Math.cos(ma)*45}" stroke="#2a5bd7" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="60" r="4" fill="#222"/>`;
+ return `<svg class="clk" viewBox="0 0 120 120"><circle cx="60" cy="60" r="57" fill="#fffbe8" stroke="#5a3a1a" stroke-width="5"/>${s}</svg>`}
+
+/* ---------- areas ---------- */
+const AR=[
+ {nm:'はじまりの 草はら',sh:'草はら',tp:'かずと すうじ・なんばんめ',g:['kazu'],en:[['blob','プニプニ','#6fdc6f'],['bat','パタパタ','#8a6fd6']],bs:['blob','キングプニ','#2fbf6a'],xy:[62,352]},
+ {nm:'ふしぎな 森',sh:'森',tp:'いくつと いくつ',g:['ikutsu'],en:[['mush','キノコン','#e0463a'],['owl','ホーホー','#a0703a']],bs:['tree','ドッシリ木','#3a9a4a'],xy:[160,318]},
+ {nm:'さらさら 川',sh:'川',tp:'たしざん・ひきざん（10まで）',g:['tashi'],en:[['frog','ゲコゲコ','#5ac85a'],['fish','ピチピチ','#3aa0ff']],bs:['crab','カニ大しょう','#ff5a3a'],xy:[272,338]},
+ {nm:'ごつごつ 山',sh:'山',tp:'20までの かず・3つの かずの けいさん',g:['n20'],en:[['rock','イワゴロ','#9a9a8a'],['eagle','ヤマワシ','#8a5a2a']],bs:['rock','ビッグゴロ','#7a6a5a'],xy:[300,246]},
+ {nm:'チクタク 町',sh:'町',tp:'とけい（なんじ・なんじはん）',g:['tokei'],en:[['clock','チクタク','#ffb020'],['gear','ギアギア','#a0a8b8']],bs:['clock','大どけい ボーン','#c8862a'],xy:[196,206]},
+ {nm:'ぐらぐら 火山',sh:'火山',tp:'くりあがりの ある たしざん',g:['kuriage'],en:[['flame','ヒノコ','#ff6a1a'],['blob','マグマン','#e0462a']],bs:['dragon','ボルケドラゴン','#d8321a'],xy:[86,190]},
+ {nm:'こおりの どうくつ',sh:'どうくつ',tp:'くりさがりの ある ひきざん',g:['kurisage'],en:[['snow','ユキダマ','#3a7ae0'],['ice','ツララン','#8ae8ff']],bs:['queen','こおりの 女王','#6ac8f0'],xy:[132,96]},
+ {nm:'天空の しろ',sh:'天空の しろ',tp:'大きい かず・なんじ なんぷん',g:['ookii','jifun'],en:[['cloud','モクモク','#9aa0b8'],['bolt','ゴロピカ','#ffd84a']],bs:['demon','ゼロ大王','#4a1f78'],xy:[262,62]}
+];
+const ALLG=['kazu','ikutsu','tashi','n20','tokei','kuriage','kurisage','ookii','jifun'];
+
+/* ---------- screens ---------- */
+function show(id){const sn=$('#snd');(id==='bt'?$('#scene'):$('#app')).appendChild(sn);document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id===id));$('#dlg').style.display='none';$('#veil').style.display='none'}
+function dlg(html,btns){const d=$('#dlg');d.innerHTML=html+`<div class="row">${btns.map((b,i)=>`<button class="btn${b[2]?' sub':''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`;d.style.display='block';$('#veil').style.display='block';
+ d.querySelectorAll('button').forEach(b=>b.onclick=()=>{sfx('sel');d.style.display='none';$('#veil').style.display='none';btns[+b.dataset.i][1]()});setTimeout(()=>{const f=d.querySelector('button');f&&f.focus()},50)}
+
+{let s='';for(let i=0;i<70;i++)s+=`<circle cx="${Math.random()*100}" cy="${Math.random()*100}" r="${Math.random()*.35+.1}" fill="#fff" opacity="${Math.random()*.7+.2}"/>`;$('#stars').innerHTML=s}
+$('#tcr').innerHTML=crystal('#5ac8ff');
+function title(){show('ti');music('title');
+ const m=[['はじめから',()=>{if(hasSave)dlg('<div>はじめから あそぶと、<br>いままでの きろくは きえるよ。</div>',[['はじめから',newGame],['やめる',()=>{},1]]);else newGame()}]];
+ if(hasSave)m.unshift(['つづきから',()=>{gameOn=true;wake();mapScr()}]);
+ $('#tmenu').innerHTML=m.map((x,i)=>`<button class="it" data-i="${i}">${x[0]}</button>`).join('');
+ $('#tmenu').querySelectorAll('button').forEach(b=>b.onclick=()=>{ac();sfx('sel');m[+b.dataset.i][1]()});}
+function newGame(){S={lv:1,exp:0,clr:[0,0,0,0,0,0,0,0],ok:0,ng:0,end:0};hasSave=true;save();gameOn=true;wake();
+ story([['ここは かずの せかい。',0],['せかいの まん中には、かずを まもる 大きな クリスタルが ありました。',0],['ところが ある日、ゼロ大王が あらわれて、クリスタルを 8つに わって しまいました。',1],['かずが きえると、ごはんも かぞえられない。とけいも うごかない……。',1],['そこで 三人の 子どもたちが 立ちあがった！',2],['さんすうの 力で まものを たおし、クリスタルの かけらを あつめよう！',2]],mapScr)}
+function story(lines,done){show('st');music('title');let i=0;
+ const art=k=>k===0?`<svg viewBox="0 0 100 150" class="cr" style="width:150px">${crystal('#5ac8ff')}</svg>`:k===1?`<svg viewBox="0 0 100 100" style="width:180px">${E('demon','#4a1f78').replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`:`<div style="display:flex;gap:10px;align-items:flex-end">${[0,1,2].map(j=>`<div style="width:74px">${HERO(j)}</div>`).join('')}</div>`;
+ const step=()=>{if(i>=lines.length){$('#st').onclick=null;done();return}$('#stx').textContent=lines[i][0];$('#sart').innerHTML=art(lines[i][1]);i++};
+ $('#st').onclick=()=>{sfx('sel');step()};step()}
+
+/* ---------- map ---------- */
+const unlocked=i=>i===0||S.clr[i-1];
+let selA=0;
+function mapScr(){show('mp');music('map');
+ selA=S.clr.indexOf(0);if(selA<0)selA=7;
+ $('#mlv').textContent=`レベル ${S.lv}`;
+ $('#msh').innerHTML=SHC.map((c,i)=>`<svg viewBox="0 0 100 150">${S.clr[i]?crystal(c):'<polygon points="50,4 82,48 50,146 18,48" fill="none" stroke="#6b7bd6" stroke-width="8" stroke-dasharray="10 8"/>'}</svg>`).join('');
+ drawMap();info()}
+function drawMap(){const pts=AR.map(a=>a.xy);
+ let s=`<defs><radialGradient id="sea" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#2a6ad8"/><stop offset="1" stop-color="#0a2a7a"/></radialGradient></defs><rect width="360" height="400" fill="url(#sea)"/>`;
+ for(let i=0;i<14;i++)s+=`<path d="M${(i*53)%340} ${(i*97)%390} q6 -4 12 0 q6 4 12 0" stroke="#7fb0ff" stroke-width="2" fill="none" opacity=".5"/>`;
+ s+=`<path d="M30 380 Q10 300 50 250 Q20 170 70 140 Q90 60 170 50 Q220 10 300 30 Q350 60 330 120 Q300 160 340 230 Q356 300 320 360 Q260 396 180 384 Q100 396 30 380Z" fill="#4a9a3a" stroke="#d8c890" stroke-width="6"/>`;
+ s+=`<path d="M110 160 L130 130 L150 160Z M260 260 L285 222 L310 260Z M320 272 L336 246 L350 272Z" fill="#8a6a4a"/><path d="M70 210 L90 166 L110 210Z" fill="#6a2a1a"/><path d="M84 176 L90 166 L96 176Z" fill="#ff5a1a"/><circle cx="180" cy="300" r="10" fill="#2a7a2a"/><circle cx="196" cy="296" r="12" fill="#2a7a2a"/><circle cx="140" cy="290" r="9" fill="#2a7a2a"/><path d="M240 380 Q262 340 290 330 Q310 320 340 330" stroke="#5ab0ff" stroke-width="8" fill="none"/><path d="M100 110 Q130 70 170 80" stroke="#eaf8ff" stroke-width="16" fill="none" opacity=".5"/><ellipse cx="262" cy="80" rx="48" ry="16" fill="#fff" opacity=".7"/>`;
+ s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#fff6d0" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>`;
+ AR.forEach((a,i)=>{const[x,y]=a.xy,u=unlocked(i),c=S.clr[i];
+  s+=`<g class="nd${u?'':' lk'}" data-i="${i}"><circle cx="${x}" cy="${y}" r="24" fill="transparent"/>${i===selA?`<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#ffe36b" stroke-width="3"><animate attributeName="r" values="17;23;17" dur="1.2s" repeatCount="indefinite"/></circle>`:''}<circle cx="${x}" cy="${y}" r="14" fill="${u?SHC[i]:'#555a7a'}" stroke="#000" stroke-width="3"/>${c?`<path d="M${x-6} ${y} l4 5 l8 -10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>`:u?'':`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" fill="#ddd" font-family="DotGothic16,sans-serif">?</text>`}<text x="${x}" y="${y+33}" text-anchor="middle" font-size="14" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-family="DotGothic16,sans-serif">${u?a.sh:'？？？'}</text></g>`});
+ $('#map').innerHTML=s;
+ $('#map').querySelectorAll('.nd').forEach(g=>g.onclick=()=>{const i=+g.dataset.i;if(!unlocked(i)){sfx('ng');return}sfx('sel');selA=i;drawMap();info()})}
+function info(){const a=AR[selA],i=selA;
+ $('#info').innerHTML=`<h2>${a.nm}</h2><div>もんだい：${a.tp}</div><div>ボス：${a.bs[1]}　${S.clr[i]?'<span style="color:#7dffa1">クリア！</span>':''}</div><div style="font-size:15px;color:#c8d0ff">せいかい ${S.ok}もん</div><div class="row"><button class="btn" id="go">しゅっぱつ！</button><button class="btn sub" id="tt">タイトル</button></div>`;
+ $('#go').onclick=()=>{ac();sfx('sel');startArea(i)};$('#tt').onclick=()=>{sfx('sel');title()}}
+
+/* ---------- battle ---------- */
+let B=null;
+const hpMax=()=>20+S.lv*4,base=()=>5+S.lv*2;
+function startArea(i){B={a:i,w:0};startBattle()}
+function startBattle(){const a=AR[B.a],ai=B.a,Le=1+ai*2,bd=5+Le*2,boss=B.w===2,fin=boss&&ai===7;
+ const mk=(e,k,hpf,b)=>({kind:e[0],nm:e[1]+(k?` ${k}`:''),col:e[2],hp:Math.round(bd*hpf),max:Math.round(bd*hpf),atb:Math.random()*.4,spd:b?4.6:6.5,atk:Math.round((3+ai*1.5)*(b?1.4:1)),dead:0,boss:b});
+ let E2;
+ if(boss)E2=[mk(a.bs,'',fin?8:6,1)];
+ else if(B.w===0)E2=[mk(a.en[0],'',1.8),mk(a.en[1],'',1.8)];
+ else E2=[mk(a.en[0],'A',1.7),mk(a.en[1],'',1.7),mk(a.en[0],'B',1.7)];
+ const mx=hpMax();
+ Object.assign(B,{E:E2,H:[{nm:'アル',j:0,spd:2.2},{nm:'ミミ',j:1,spd:2.8},{nm:'ソラ',j:2,spd:2.5}].map(h=>Object.assign(h,{hp:mx,max:mx,mp:9,mm:9,atb:Math.random()*.6,rdy:0,ko:0})),gg:0,tg:0,q:[],mode:'anim',last:[],streak:0});
+ show('bt');$('#bg').innerHTML=BG(ai);$('#cmd').style.display='none';$('#qp').style.display='none';
+ renderE();renderH();drawP();music(boss?'boss':'battle');
+ (async()=>{if(boss){fx('<div class="flash"></div>');sfx('hurt')}msg(boss?`${a.bs[1]}が あらわれた！`:'まものが あらわれた！');await wait(1300);msg('');B.mode='run'})()}
+function pos(n,boss){if(boss)return[[14,0,74]];return n===2?[[4,14,44],[48,34,44]]:[[0,2,40],[50,14,40],[20,46,40]]}
+function renderE(){const P=pos(B.E.length,B.E[0].boss);
+ $('#ens').innerHTML=B.E.map((e,i)=>`<div class="en" data-i="${i}" style="left:${P[i][0]}%;top:${P[i][1]}%;width:${P[i][2]}%">${E(e.kind,e.col,e.boss)}<span class="tg" style="display:none">▼</span></div>`).join('');
+ $('#ens').querySelectorAll('.en').forEach(d=>d.onclick=()=>{const i=+d.dataset.i;if(B.E[i].dead)return;B.tg=i;sfx('sel');drawE()});drawE()}
+function drawE(){fixT();const els=$('#ens').querySelectorAll('.en');
+ B.E.forEach((e,i)=>{els[i].querySelector('.tg').style.display=(i===B.tg&&!e.dead&&B.mode!=='end')?'block':'none'});
+ $('#ew').innerHTML=B.E.map((e,i)=>e.dead?'':`<div data-i="${i}" class="${i===B.tg?'t':''}">${e.nm}</div>`).join('');
+ $('#ew').querySelectorAll('div').forEach(d=>d.onclick=()=>{B.tg=+d.dataset.i;sfx('sel');drawE()})}
+function fixT(){if(B.E[B.tg]&&!B.E[B.tg].dead)return;const i=B.E.findIndex(e=>!e.dead);B.tg=i<0?0:i}
+const HP=[[66,30],[81,45],[68,61]];
+function renderH(){$('#hs').innerHTML=B.H.map((h,i)=>`<div class="hero" id="h${i}" style="left:${HP[i][0]}%;top:${HP[i][1]}%"><span class="rd">▼</span>${HERO(h.j)}</div>`).join('')}
+function drawP(){$('#pw').innerHTML=B.H.map((h,i)=>`<div class="pr${h.ko?' ko':''}${B.cur===h?' now':''}"><span class="n">${h.nm}</span><span class="hp${h.hp<h.max/4&&!h.ko?' low':''}">${h.hp}/${h.max}</span><span class="bar${h.rdy?' full':''}"><i id="ab${i}" style="width:${h.atb*100}%"></i></span>${h.j?`<span class="mpl">MP ${h.mp}/${h.mm}</span>`:''}</div>`).join('')+`<div class="gg${B.gg>=100?' full':''}"><span>ひっさつ</span><span class="bar"><i style="width:${B.gg}%"></i></span></div>`;
+ B.H.forEach((h,i)=>{const el=$('#h'+i);el.classList.toggle('ko',!!h.ko);el.classList.toggle('now',B.cur===h)})}
+function drawATB(){B.H.forEach((h,i)=>{const b=$('#ab'+i);if(b){b.style.width=h.atb*100+'%';b.parentNode.classList.toggle('full',!!h.rdy)}})}
+function msg(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'none'}
+function fx(html,ms=1100){const d=document.createElement('div');d.innerHTML=html;const n=d.firstElementChild;$('#fx').appendChild(n);setTimeout(()=>n.remove(),ms);return n}
+function ctrOf(el){const r=el.getBoundingClientRect(),s=$('#scene').getBoundingClientRect();return[(r.left+r.width/2-s.left)/s.width*100,(r.top+r.height*.45-s.top)/s.height*100]}
+function pop(el,t,c){const[x,y]=ctrOf(el);fx(`<div class="pop ${c||''}" style="left:${x}%;top:${y}%">${t}</div>`)}
+
+let last=0;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);last=t;
+ if(!B||B.mode!=='run'||!$('#bt').classList.contains('on'))return;
+ for(const h of B.H){if(h.ko||h.rdy)continue;h.atb+=dt/h.spd;if(h.atb>=1){h.atb=1;h.rdy=1;B.q.push(h)}}
+ for(const e of B.E){if(e.dead)continue;e.atb+=dt/e.spd;if(e.atb>=1){e.atb=0;enemyAct(e);drawATB();return}}
+ if(B.q.length){openMenu(B.q[0]);return}
+ drawATB()}
+requestAnimationFrame(loop);
+
+async function enemyAct(e){B.mode='anim';const al=B.H.filter(h=>!h.ko);const h=pick(al),hi=B.H.indexOf(h),el=$('#ens').children[B.E.indexOf(e)];
+ msg(`${e.nm}の こうげき！`);el.classList.add('atk');await wait(300);
+ const d=Math.max(1,Math.round(e.atk*(.8+Math.random()*.4)));h.hp=Math.max(0,h.hp-d);sfx('hurt');
+ const he=$('#h'+hi);he.classList.add('hurt');pop(he,d);
+ if(h.hp<=0){h.ko=1;h.rdy=0;h.atb=0;B.q=B.q.filter(x=>x!==h)}
+ drawP();await wait(700);el.classList.remove('atk');he.classList.remove('hurt');msg('');
+ if(B.H.every(x=>x.ko))return lose();B.mode='run'}
+
+function openMenu(h){B.mode='menu';B.cur=h;drawP();
+ const it=[['たたかう','atk',1]];
+ if(h.j===1)it.push([`ほのお<small>MP3</small>`,'fire',h.mp>=3]);
+ if(h.j===2)it.push([`いやし<small>MP3</small>`,'heal',h.mp>=3]);
+ if(B.gg>=100)it.push(['ひっさつわざ','sp',1]);
+ const c=$('#cmd');c.innerHTML=`<div class="hd">${h.nm}の ばん</div>`+it.map((x,i)=>`<button class="it${i===0?' cur':''}" data-k="${x[1]}" ${x[2]?'':'disabled'}>${x[0]}</button>`).join('');c.style.display='block';sfx('sel');
+ c.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.disabled)return;sfx('sel');c.style.display='none';act(h,b.dataset.k)});
+ setTimeout(()=>{const f=c.querySelector('button');f&&f.focus({preventScroll:true})},30)}
+
+function genQ(){const a=AR[B.a],gs=(B.w===2&&B.a===7)?ALLG:a.g;let q,k=0;do{q=G[pick(gs)]();k++}while(k<20&&B.last.includes(q.q+(q.sm||'')));B.last.push(q.q+(q.sm||''));if(B.last.length>8)B.last.shift();return q}
+function ask(label){return new Promise(res=>{B.mode="q";const q=genQ();B.cq=q;const p=$('#qp'),t0=performance.now();
+ const small=q.sm===1||q.ch.some(c=>c.length>3);
+ p.innerHTML=`<div class="qh">${label}</div><div class="qq">${q.q}${q.sm&&q.sm!==1?q.sm:''}</div><div class="qc">${q.ch.map((c,i)=>`<button class="ch${small?' s':''}" data-i="${i}">${c}</button>`).join('')}</div><div class="qx"></div>`;
+ p.style.display='block';p.scrollTop=0;
+ const bs=[...p.querySelectorAll('.ch')];
+ bs.forEach(b=>b.onclick=async()=>{if(p.dataset.lock==='1')return;p.dataset.lock='1';bs.forEach(x=>x.disabled=true);
+  const ok=b.textContent===q.a,dt=(performance.now()-t0)/1000;
+  if(ok){b.classList.add('ok');sfx('ok');S.ok++;B.streak++;B.gg=Math.min(100,B.gg+(B.streak>=3?20:14));save();await wait(550);p.style.display='none';p.dataset.lock='';res({ok:1,fast:dt<6})}
+  else{b.classList.add('ng');bs.find(x=>x.textContent===q.a).classList.add('ok');sfx('ng');S.ng++;B.streak=0;save();
+   const x=p.querySelector('.qx');x.innerHTML=`<div>ざんねん！ こたえは <b>${q.a}</b></div><div>${q.x}</div><div class="row"><button class="btn" id="qn">わかった！</button></div>`;x.style.display='block';
+   setTimeout(()=>{x.scrollIntoView({block:'nearest'});$('#qn').focus({preventScroll:true})},30);
+   $('#qn').onclick=()=>{sfx('sel');p.style.display='none';p.dataset.lock='';res({ok:0})}}});
+ setTimeout(()=>bs[0]&&bs[0].focus({preventScroll:true}),30)})}
+
+async function act(h,k){const hi=B.H.indexOf(h),he=$('#h'+hi);
+ const lab={atk:`${h.nm}の こうげき！ もんだいに こたえよう`,fire:'ミミの まほう「ほのお」！ もんだいに こたえよう',heal:'ソラの「いやし」！ もんだいに こたえよう',sp:`${h.nm}の ひっさつわざ！ もんだいに こたえよう`}[k];
+ const r=await ask(lab);B.mode='anim';he.classList.add('act');
+ if(!r.ok){msg(`${h.nm}の こうげきは はずれた……`);await wait(250);
+  if(k==='heal'){pop(he,'ミス','miss')}else{fixT();const el=$('#ens').children[B.tg];pop(el,'ミス','miss')}
+  await wait(800);return endTurn(h)}
+ const crit=r.fast&&k!=='heal';
+ if(k==='atk'){fixT();const e=B.E[B.tg],el=$('#ens').children[B.tg];msg(crit?'はやい！ クリティカル！':`${h.nm}の こうげき！`);await wait(250);
+  const[x,y]=ctrOf(el);fx(`<svg class="slash" style="left:${x}%;top:${y}%" viewBox="0 0 100 100"><path d="M10 90 L90 10" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M14 92 L92 14" stroke="#9ad8ff" stroke-width="3"/></svg>`,500);
+  sfx(crit?'crit':'hit');dmg(e,el,Math.round((base()+R(0,3))*(crit?1.5:1)),crit)}
+ if(k==='fire'){h.mp-=3;msg('ほのお！');await wait(200);sfx('fire');
+  B.E.forEach((e,i)=>{if(e.dead)return;const el=$('#ens').children[i],[x,y]=ctrOf(el);fx(`<div class="boom" style="left:${x}%;top:${y}%"></div>`,800);setTimeout(()=>dmg(e,el,Math.round((base()*.9+R(0,2))*(crit?1.3:1)),crit),280)})}
+ if(k==='heal'){h.mp-=3;msg('いやしの ひかり！');sfx('heal');const v=8+S.lv*3;
+  B.H.forEach((x,i)=>{const el=$('#h'+i);for(let s=0;s<4;s++){const[px,py]=ctrOf(el);fx(`<div class="spk" style="left:${px-6+s*4}%;top:${py-8+s%2*10}%;animation-delay:${s*.12}s">✦</div>`)}
+   if(x.ko){x.ko=0;x.hp=Math.round(x.max/3);x.atb=0}else x.hp=Math.min(x.max,x.hp+v);pop(el,x.ko?'':`+${v}`,'heal')});drawP()}
+ if(k==='sp'){B.gg=0;msg(`ひっさつ！ ${['スターブレイド','メテオフレイム','ホーリースター'][h.j]}！`);sfx('sp');fx('<div class="star"></div>',1200);await wait(450);
+  B.E.forEach((e,i)=>{if(!e.dead)dmg(e,$('#ens').children[i],Math.round(base()*2.4+R(0,4)),1)})}
+ drawP();await wait(1000);endTurn(h)}
+function dmg(e,el,v,crit){if(e.dead)return;e.hp-=v;el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');pop(el,v,crit?'crit':'');
+ if(e.hp<=0){e.hp=0;e.dead=1;setTimeout(()=>{sfx('die');el.classList.add('die')},350)}}
+async function endTurn(h){const he=$('#h'+B.H.indexOf(h));he.classList.remove('act');h.atb=0;h.rdy=0;B.q=B.q.filter(x=>x!==h);B.cur=null;msg('');drawP();drawE();
+ if(B.E.every(e=>e.dead)){await wait(700);return win()}B.mode='run'}
+
+function gain(x){S.exp+=x;const up=[];while(S.exp>=S.lv*30){S.exp-=S.lv*30;S.lv++;up.push(S.lv)}save();return up}
+async function win(){B.mode='end';drawE();music('win');B.H.forEach((h,i)=>{if(!h.ko)$('#h'+i).classList.add('win')});msg('まものを やっつけた！');
+ const ex=B.E.reduce((s,e)=>s+(e.boss?50+B.a*15:12+B.a*4),0),up=gain(ex);await wait(1400);
+ if(up.length)sfx('lv');
+ const boss=B.w===2;
+ dlg(`<div class="big">しょうり！</div><div>けいけんち ＋${ex}</div>${up.length?`<div style="color:#7dffa1">レベルが ${S.lv}に 上がった！</div>`:''}<div style="font-size:15px;color:#c8d0ff">${boss?'':`のこり ${2-B.w}かい`}</div>`,
+  [['つぎへ',()=>{if(boss)crystalGet();else{B.w++;startBattle()}}]])}
+function lose(){B.mode='end';stopM();msg('');sfx('ng');
+ dlg('<div class="big">ぜんめつ……</div><div>でも だいじょうぶ！<br>もういちど ちょうせん しよう。</div>',[['もういちど',()=>startBattle()],['マップへ',mapScr,1]])}
+function crystalGet(){const i=B.a;const first=!S.clr[i];S.clr[i]=1;save();music(null);sfx('cry');
+ $('#cgc').innerHTML=crystal(SHC[i]);const n=S.clr.filter(x=>x).length;
+ $('#cgt').innerHTML=`${AR[i].nm}を クリア！<br>クリスタルの かけらを 手に 入れた！<br><span style="color:#ffe36b">（${n} / 8）</span>`;
+ $('#cg').style.display='flex';
+ $('#cgb').onclick=()=>{sfx('sel');$('#cg').style.display='none';
+  if(n===8&&first&&!S.end){S.end=1;save();story([['8つの かけらが ひかりだした……！',0],['かけらが ひとつに なって、かずの クリスタルが もとに もどった！',0],['せかいに かずが かえって きた。とけいも また うごきだした。',2],['きみは さんすうの 大ゆうしゃだ！ おめでとう！',2],['（いつでも すきな ばしょで もういちど あそべるよ）',2]],mapScr)}
+  else mapScr()}}
+
+$('#quit').onclick=()=>{if(!B||!['run','menu'].includes(B.mode))return;const pm=B.mode;B.mode='pause';sfx('sel');
+ dlg('<div>たたかいを やめて<br>マップに もどる？</div>',[['もどる',mapScr],['つづける',()=>{B.mode=pm},1]])};
+
+document.addEventListener('keydown',e=>{if(!B)return;const p=$('#qp');
+ if(p.style.display==='block'&&/^[1-4]$/.test(e.key)){const b=p.querySelectorAll('.ch')[+e.key-1];b&&!b.disabled&&b.click()}});
+
+window.__nc={get B(){return B},G,S:()=>S};
+title();
+}
+</script>
+</body></html>
